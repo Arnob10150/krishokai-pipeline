@@ -1,0 +1,45 @@
+# Core ML / NLP
+torch
+transformers
+sentence-transformers
+accelerate
+bitsandbytes
+
+# Retrieval
+faiss-cpu
+networkx
+scikit-learn
+
+# Data
+numpy
+pandas
+openpyxl
+scipy
+
+# Web API
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+
+# Image
+pillow
+
+# Audio (STT)
+faster-whisper
+
+# LLM API clients
+anthropic
+google-generativeai
+openai
+huggingface_hub
+
+# Evaluation
+sacrebleu
+bert-score
+rouge-score
+
+# Utilities
+tqdm
+matplotlib
+seaborn

@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Secrets / local config
+.env
+.env.local
+*.key
+
+# Model weights & data (too large / not source)
+models/
+data/
+cache/
+*.pt
+*.bin
+*.safetensors
+*.gguf
+
+# Logs & outputs
+*.log
+logs/
+outputs/
+run_logs/

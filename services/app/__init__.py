@@ -1,0 +1,1 @@
+"""KrishokAI FastAPI service."""

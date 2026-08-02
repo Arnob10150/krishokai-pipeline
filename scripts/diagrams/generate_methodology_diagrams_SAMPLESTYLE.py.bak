@@ -1,0 +1,547 @@
+"""
+Regenerate all 10 methodology figures referenced in Sections/methods.tex in the
+"Sample Diagrams" style (draw.io / Google-Drawings visual language: #C9DAF8
+blue, #FFF2CC yellow, #D9EAD3 green, line-drawn robot / speech-bubble
+translation / person icons, gray arrows, bottom legends). Style kit lives in
+sample_style_kit.py; exact colors were sampled from the reference figures in
+"Sample Diagrams/".
+
+  methods_1.png -> Fig. 1  full pipeline overview (3-panel chatbot diagram)
+  method_1.png  -> Fig. 2  BanglaBERT-Agri fine-tuning pipeline
+  method_2.png  -> Fig. 3  RAG knowledge-base construction
+  method_3.png  -> Fig. 4  BanglaT5 dialect-conversion fine-tuning
+  method_4.png  -> Fig. 5  standalone local-LLM 4-bit NF4 quantization
+  method_5.png  -> Fig. 6  dialect recognition at inference
+  method_6.png  -> Fig. 7  dialect lexical normalization
+  method_7.png  -> Fig. 8  hybrid RAG retrieval (semantic+lexical+MMR)
+  method_8.png  -> Fig. 9  evidence-grounded answer construction + NLLB-200
+  method_9.png  -> Fig. 10 dialect-conversion output at inference
+
+Content (function names, shapes, thresholds, formulas) is unchanged from the
+previous generation and matches src/krishokai/*.py. Previous-style PNGs are
+kept at figures/_prev_matplotlib_style/.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sample_style_kit import *  # noqa: F401,F403
+from sample_style_kit import (BLUE, YELLOW, GREEN, PURPLE, ORANGE, RED, CYAN,
+                              EDGE, ARROW, rbox, gcircle, arrow, robot,
+                              translate_icon, person, swatch, legend_label,
+                              panel_title, separator, plt, FancyBboxPatch)
+from matplotlib.patches import Wedge
+
+PROMPTS_PATH = Path(__file__).resolve().parents[1] / "evaluation" / "llm_benchmark_prompts.json"
+
+OUT_DIR = Path(__file__).resolve().parents[2] / "release" / "latex_project" / "figures"
+
+matplotlib_dpi = 220
+
+
+def new_fig(w, h, xmax, ymax):
+    fig, ax = plt.subplots(figsize=(w, h), dpi=matplotlib_dpi)
+    ax.set_xlim(0, xmax)
+    ax.set_ylim(0, ymax)
+    ax.axis("off")
+    fig.patch.set_facecolor("white")
+    return fig, ax
+
+
+def save(fig, name, dpi=None):
+    fig.savefig(OUT_DIR / name, dpi=dpi or matplotlib_dpi, bbox_inches="tight",
+                facecolor="white")
+    plt.close(fig)
+    print("saved", name)
+
+
+def stack(ax, x, y, w, h, lines, color, n=3, off=0.55, fs=9):
+    """n offset rounded rects (sample's 'stacked answers' pattern)."""
+    for i in range(n - 1, 0, -1):
+        ax.add_patch(FancyBboxPatch((x + i * off, y + i * off), w, h,
+                                    boxstyle="round,pad=0,rounding_size=0.9",
+                                    fc=color, ec=EDGE, lw=1.0, zorder=2))
+    rbox(ax, x, y, w, h, lines, color, fs=fs, z=4)
+
+
+def vflow(steps, fname, fig_w=5.4, box_w=23.0, xmax=34):
+    """Vertical numbered flow. steps: list of dicts with
+    lines, color, h, and optional icon ('robot'|'translate') / note."""
+    total_h = sum(s["h"] for s in steps) + 3.2 * (len(steps) - 1) + 6
+    fig, ax = new_fig(fig_w, fig_w * total_h / xmax, xmax, total_h)
+    x = 3.0
+    cur = total_h - 3
+    for i, s in enumerate(steps):
+        cur -= s["h"]
+        rbox(ax, x, cur, box_w, s["h"], s["lines"], s["color"], fs=9.0)
+        icx = x + box_w + 4.0
+        icy = cur + s["h"] / 2
+        if s.get("icon") == "robot":
+            robot(ax, icx, icy, s=0.82)
+        elif s.get("icon") == "translate":
+            translate_icon(ax, icx, icy, s=0.80)
+        if s.get("note"):
+            ax.text(icx, icy - 3.4, s["note"], fontsize=6.6, ha="center",
+                    va="top", style="italic")
+        if i < len(steps) - 1:
+            arrow(ax, (x + box_w / 2, cur), (x + box_w / 2, cur - 3.2))
+        cur -= 3.2
+    save(fig, fname)
+
+
+# ============================================================================
+# Fig. 1 (methods_1): full 12-step workflow + 5-stage inference pipeline.
+# Numbered semicircle-badge cards snaking across 3 rows, with a highlighted
+# green pipeline band showing the live 5-stage request path. Content is the
+# corrected, current architecture (no FAISS; lexical-table normalization, not
+# pre-retrieval translation; full 6-model benchmark roster + 2 failed loads).
+# ============================================================================
+PALETTE12 = ["#6FA8DC", "#93C47D", "#8ED1C6", "#FFD966", "#B08BD6", "#F6B26B",
+            "#8FA0E8", "#E8877F", "#F9CB9C", "#8FD9C4", "#9FD0E8", "#E79AC7"]
+
+
+def badge(ax, cx, top_y, r, number, color):
+    ax.add_patch(Wedge((cx, top_y), r, 0, 180, fc=color, ec=EDGE, lw=1.1, zorder=4))
+    ax.text(cx, top_y + r * 0.42, number, fontsize=10.5, fontweight="bold",
+            ha="center", va="center", zorder=5)
+
+
+def panel_card(ax, x, y, w, h, number, title, body, color, title_fs=10.5, body_fs=8.0):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=1.1",
+                                fc=color, ec=EDGE, lw=1.2, zorder=2))
+    badge(ax, x + w / 2, y + h, 2.6, number, color)
+    ax.text(x + w / 2, y + h - 2.6, title, fontsize=title_fs, fontweight="bold",
+            ha="center", va="top", zorder=3)
+    ax.text(x + w / 2, y + h / 2 - 1.3, body, fontsize=body_fs, ha="center",
+            va="center", zorder=3, linespacing=1.5)
+
+
+def make_methods_1():
+    import textwrap
+    prompts = json.load(open(PROMPTS_PATH, encoding="utf-8"))
+    q0 = prompts["eval_queries"][0]
+    query_bn = "\n".join(textwrap.wrap(q0["query"], width=20))
+    ref_cut = q0["reference"][:46]
+    ref_short = ref_cut.rsplit(" ", 1)[0] + "…"
+    ref_bn = "\n".join(textwrap.wrap(ref_short, width=16))
+
+    fig, ax = plt.subplots(figsize=(16.2, 12.5), dpi=150)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 80)
+    ax.axis("off")
+    fig.patch.set_facecolor("white")
+
+    bw, bh = 20, 12
+    gx = 3.0
+    cols = [5.5, 28.5, 51.5, 74.5]
+
+    row1_y, row2_y, band_y, row3_y = 64, 43, 19, 1
+    band_h = 17
+
+    cards_row1 = [
+        ("01", "Problem Definition", "Dialect gap in agricultural\nadvisory for Bangladeshi farmers"),
+        ("02", "Dataset Collection", "Dialect dataset (7 regions)\nAgricultural QA + climate data\nBilingual entries + 6 lexicon corpora"),
+        ("03", "Data Preprocessing", "Bengali text cleaning, label\nencoding, train/test split,\ndeduplication"),
+        ("04", "RAG Corpus Build", "Document formatting, MPNet\nembeddings, cached L2-normalized\nNumPy matrix (no FAISS index)"),
+    ]
+    for (num, title, body), cx, color in zip(cards_row1, cols, PALETTE12):
+        panel_card(ax, cx, row1_y, bw, bh, num, title, body, color)
+    for i in range(3):
+        arrow(ax, (cols[i] + bw, row1_y + bh / 2), (cols[i + 1], row1_y + bh / 2))
+
+    cards_row2 = [
+        ("05", "BanglaBERT Fine-Tuning", "Dialect classification (7 classes)\nAttention pooling + gated projector\n110M params | 3 epochs | AdamW"),
+        ("06", "BanglaT5 Fine-Tuning", "Std <-> Dialect Conversion\n247M params | 5 epochs\nPrefix-conditioned | SacreBLEU"),
+        ("07", "Dialect Lexical Normalization", "2,819-entry dialect -> standard\nlookup table (6 corpora)\nreplaces pre-retrieval translation"),
+        ("08", "Candidate LLM Benchmark", "4-bit NF4: Llama 3.2 3B / 3.1 8B,\nDeepSeek 7B / 1.3B, Qwen2.5 1.5B\n+ Gemini-2.5-Flash (cloud API)"),
+    ]
+    for (num, title, body), cx, color in zip(cards_row2, cols[::-1], PALETTE12[4:8]):
+        panel_card(ax, cx, row2_y, bw, bh, num, title, body, color, body_fs=7.6)
+    ax.text(cols[1] + bw / 2, row2_y - 2.2, "standalone benchmark — not called on the live Stage 4 path",
+            fontsize=6.8, color="#8A3A3A", style="italic", ha="center", va="top")
+    for i in range(3):
+        x0 = cols[::-1][i]
+        x1 = cols[::-1][i + 1]
+        arrow(ax, (x0, row2_y + bh / 2), (x1 + bw, row2_y + bh / 2))
+
+    arrow(ax, (cols[3] + bw / 2, row1_y), (cols[3] + bw / 2, row2_y + bh))
+    arrow(ax, (cols[0] + bw / 2, row2_y), (cols[0] + bw / 2, band_y + band_h))
+
+    ax.add_patch(FancyBboxPatch((3, band_y), 94, band_h, boxstyle="round,pad=0,rounding_size=1.4",
+                                fc=GREEN, ec="#5C9A57", lw=1.5, zorder=1))
+    ax.text(50, band_y + band_h - 2.0, "KrishokAI 5-Stage Inference Pipeline",
+            fontsize=13, fontweight="bold", color="#2F6B2A", ha="center", va="top", zorder=2)
+
+    person(ax, 8.5, band_y + band_h / 2 - 1.0, r=2.0)
+    ax.text(8.5, band_y + 2.2, "User Query", fontsize=7.6, fontweight="bold", ha="center", va="center")
+    ax.text(8.5, band_y + band_h - 5.0, query_bn, fontsize=6.6, ha="center", va="center",
+            fontfamily="Nirmala UI", wrap=True)
+
+    stages = [
+        ("Stage 1", "Dialect ID", "BanglaBERT\n(7 dialects)"),
+        ("Stage 2", "Lexical\nNormalization", "2,819-entry table\nsubstitution"),
+        ("Stage 3", "Hybrid RAG\nRetrieval", "Embedding + MMR\nTop-3 documents"),
+        ("Stage 4", "Answer Build\n+ NLLB", "Concat evidence\n-> NLLB EN->BN"),
+        ("Stage 5", "Dialect\nConversion", "BanglaT5 (+ Parallel\nDialectMemory)"),
+    ]
+    sx0, sx1 = 17.5, 78.0
+    sw = 10.6
+    sgap = ((sx1 - sx0) - 5 * sw) / 4
+    sy, sh = band_y + 2.2, band_h - 6.4
+    prev_x = 10.8
+    for i, (stg, title, body) in enumerate(stages):
+        sx = sx0 + i * (sw + sgap)
+        ax.add_patch(FancyBboxPatch((sx, sy), sw, sh, boxstyle="round,pad=0,rounding_size=0.9",
+                                    fc="white", ec="#5C9A57", lw=1.3, zorder=3))
+        ax.text(sx + sw / 2, sy + sh - 1.4, stg, fontsize=7.6, fontweight="bold",
+                color="#2F6B2A", ha="center", va="top", zorder=4)
+        ax.text(sx + sw / 2, sy + sh / 2 - 1.2, f"{title}\n{body}", fontsize=6.4,
+                ha="center", va="center", zorder=4, linespacing=1.35)
+        arrow(ax, (prev_x, sy + sh / 2), (sx, sy + sh / 2))
+        prev_x = sx + sw
+
+    translate_icon(ax, 90.5, band_y + band_h / 2 + 0.4, s=0.55)
+    ax.text(90.5, band_y + 1.6, "Response\nDelivered", fontsize=7.2, fontweight="bold", ha="center", va="center")
+    ax.text(90.5, band_y + band_h - 2.6, ref_bn, fontsize=6.0, ha="center", va="top",
+            fontfamily="Nirmala UI")
+    arrow(ax, (prev_x, sy + sh / 2), (86.5, band_y + band_h / 2 + 0.2))
+
+    arrow(ax, (cols[3] + bw / 2, band_y), (cols[3] + bw / 2, row3_y + bh))
+
+    cards_row3 = [
+        ("09", "Classification Evaluation", "BanglaBERT Accuracy & F1\nPer-dialect Precision, Recall\n7×7 confusion matrix heatmap"),
+        ("10", "Dialect Conversion Eval", "BanglaT5 SacreBLEU score\nPer-epoch BLEU tracking\nBest checkpoint selection"),
+        ("11", "LLM Benchmarking", "6 models: speed & quality\nTokens/sec, BERTScore, BLEU\nCompleteness/Correctness/Conciseness"),
+        ("12", "Results and Visualization", "Confusion matrix heatmap\nPer-dialect metric bar charts\nModel × Strategy heatmap"),
+    ]
+    for (num, title, body), cx, color in zip(cards_row3, cols[::-1], PALETTE12[8:12]):
+        panel_card(ax, cx, row3_y, bw, bh, num, title, body, color, body_fs=7.6)
+    for i in range(3):
+        x0 = cols[::-1][i]
+        x1 = cols[::-1][i + 1]
+        arrow(ax, (x0, row3_y + bh / 2), (x1 + bw, row3_y + bh / 2))
+
+    save(fig, "methods_1.png", dpi=150)
+
+
+# ============================================================================
+# Fig. 2 (method_1): BanglaBERT-Agri fine-tuning pipeline
+# ============================================================================
+def make_method_1():
+    fig, ax = new_fig(15.0, 8.6, 100, 57)
+
+    # column 1: data preparation
+    c1 = [("Raw Dataset\nLocal Language Dataset.xlsx\nwide format (1 col/dialect)", PURPLE),
+          ("Bengali Filter\nkeep U+0980–U+09FF\nmin length ≥ 3 chars", YELLOW),
+          ("pandas.melt()\nwide → long triplet\n(standard, dialect, label)", YELLOW),
+          ("LabelEncoder\n7 dialect strings → class ids", YELLOW),
+          ("Stratified Split\ntrain 70% / test 30%, seed 42", YELLOW)]
+    y = 51
+    for i, (t, c) in enumerate(c1):
+        h = 8.2 if "\n\n" not in t and t.count("\n") == 2 else 6.8
+        rbox(ax, 2, y - h, 20, h, t, c, fs=8.0)
+        if i < len(c1) - 1:
+            arrow(ax, (12, y - h), (12, y - h - 2.4))
+        y -= h + 2.4
+
+    # column 2: tokenization
+    rbox(ax, 27, 36, 18, 8.2, "WordPiece Tokenizer\nmax_length=128\ninput_ids, attn_mask", YELLOW, fs=8.0)
+    rbox(ax, 27, 25, 18, 8.2, "DialectDataset\ntorch.utils.data.Dataset\ntensors + labels", BLUE, fs=8.0)
+    arrow(ax, (22.2, 32.5), (26.8, 40.0))     # melt row -> tokenizer
+    arrow(ax, (36, 35.8), (36, 33.4))
+
+    # column 3: model internals (robot on top)
+    robot(ax, 56, 53.2, s=0.85)
+    ax.text(62.5, 53.2, "BanglaBERT-Agri", fontsize=8.6, ha="left", va="center", style="italic")
+    c3 = [("BanglaBERT Backbone\ncsebuetnlp/banglabert (110M)\n$H \\in R^{L \\times D}$", ORANGE),
+          ("Attention Pooling\n$score_i = u \\cdot h_i$ (softmax)\npooled $= \\sum a_i h_i$", ORANGE),
+          ("[CLS] Concat\nconcat([CLS], pooled) $\\to R^{2D}$", ORANGE),
+          ("Gated Domain Projector\nLinear–GELU–LayerNorm, gate $g$\n$g \\cdot proj + (1-g) \\cdot$ [CLS]", ORANGE)]
+    y = 49.4
+    for i, (t, c) in enumerate(c3):
+        h = 8.2 if t.count("\n") == 2 else 6.6
+        rbox(ax, 48, y - h, 21, h, t, c, fs=7.8)
+        if i < len(c3) - 1:
+            arrow(ax, (58.5, y - h), (58.5, y - h - 2.2))
+        y -= h + 2.2
+    arrow(ax, (45.2, 29), (47.8, 12.5))       # DialectDataset -> projector-ish entry
+    arrow(ax, (36, 25), (47.8, 45.0))
+
+    # column 4: dropout stack + head
+    stack(ax, 74, 32, 17, 8.2, "Multi-Sample Dropout\n5 passes, p=0.3\nlogits averaged", ORANGE, n=4, fs=7.8)
+    rbox(ax, 74, 19, 17, 7.4, "Classifier Head\nLinear $\\to z \\in R^7$", ORANGE, fs=8.0)
+    arrow(ax, (69.2, 12.5), (73.8, 34.0))
+    arrow(ax, (82.5, 31.8), (82.5, 26.6))
+
+    # evaluation + training config
+    gcircle(ax, 84.0, 8.6, 7.6, 5.2, "Evaluation\naccuracy, weighted F1,\nper-dialect P/R/F1,\n7×7 confusion matrix", fs=7.4)
+    arrow(ax, (82.5, 19), (83.6, 14.0))
+    rbox(ax, 27, 3.4, 42, 8.8,
+         "Training Configuration\nepochs 3 | batch 16 | LR 5e-5 (AdamW) | warmup 500 | weight decay 0.01\nHuggingFace Trainer | FP16 | best checkpoint = highest weighted F1",
+         RED, fs=7.8)
+    save(fig, "method_1.png")
+
+
+# ============================================================================
+# Fig. 3 (method_2): RAG knowledge-base construction
+# ============================================================================
+def make_method_2():
+    fig, ax = new_fig(15.0, 8.0, 100, 53)
+
+    # data sources group (dashed)
+    ax.add_patch(FancyBboxPatch((2, 39), 96, 12.5, boxstyle="round,pad=0,rounding_size=1.4",
+                                fc="#FAFAFA", ec="#9A9A9A", lw=1.2, ls=(0, (5, 3)), zorder=1))
+    ax.text(50, 50.0, "Data Sources", fontsize=11, ha="center", va="center", fontweight="bold")
+    rbox(ax, 4, 40.2, 29, 8.6, "Primary KrishiBot QA\nkrishibot_dataset(1).csv\nCategory, Crop, Question, Answer\nfilter: answer len > 10 chars", PURPLE, fs=7.6)
+    rbox(ax, 35.5, 40.2, 29, 8.6, "Supplementary CSVs\nAgriculture Dataset.csv +\nBD environmental / climate-change\nimpact data", PURPLE, fs=7.6)
+    rbox(ax, 67, 40.2, 29, 8.6, "Manual Knowledge Entries\n16 bilingual entries: N-deficiency,\nbrown spot, stem borer, water mgmt,\nblight, soil test, IPM", PURPLE, fs=7.6)
+
+    # processing row
+    rbox(ax, 6, 25, 20, 8.6, "Deduplication\nexact-duplicate removal\n$\\to N$ unique documents", YELLOW, fs=8.0)
+    rbox(ax, 31, 25, 20, 8.6, "Doc Formatting\n[Category – Crop]\nQ: {question} A: {answer}", YELLOW, fs=8.0)
+    rbox(ax, 56, 25, 20, 8.6, "Sentence Encoding\nparaphrase-multilingual-\nmpnet-base-v2 (278M), 768-d", ORANGE, fs=8.0)
+    robot(ax, 66, 37.0, s=0.72)
+    rbox(ax, 81, 25, 17, 8.6, "L2 Row-Normalize\n$E / \\|E\\|_2$ per row\n(float32, zero-safe)", YELLOW, fs=8.0)
+    arrow(ax, (16, 39.0), (16, 33.8))
+    arrow(ax, (26.2, 29.3), (30.8, 29.3))
+    arrow(ax, (51.2, 29.3), (55.8, 29.3))
+    arrow(ax, (76.2, 29.3), (80.8, 29.3))
+
+    # artifacts row
+    stack(ax, 8, 8.5, 22, 8.6, "Cached Embedding Matrix\n$E \\in R^{N \\times 768}$\nknowledge_embeddings.npy", BLUE, n=3, fs=7.8)
+    rbox(ax, 38, 8.5, 24, 8.6, "Hybrid-Retriever Metadata\ncrop_index, category_index,\ntoken_df (rarity weighting)", BLUE, fs=7.8)
+    gcircle(ax, 81.5, 12.8, 9.5, 5.4, "Ready for Stage 3\nGraphAwareHybridRetriever\nbuilt from docs + $E$", fs=7.6)
+    arrow(ax, (89.5, 25), (85.0, 18.6))
+    arrow(ax, (60, 25), (22, 18.0))
+    arrow(ax, (31.0, 12.8), (37.8, 12.8))
+    arrow(ax, (62.2, 12.8), (71.6, 12.8))
+
+    # cached-artifacts note
+    rbox(ax, 8, 1.0, 54, 5.0, "cached for reuse:  agricultural_preprocessed.csv | climate_preprocessed.csv | knowledge_embeddings.npy", CYAN, fs=7.4)
+    save(fig, "method_2.png")
+
+
+# ============================================================================
+# Fig. 4 (method_3): BanglaT5 dialect-conversion fine-tuning
+# ============================================================================
+def make_method_3():
+    fig, ax = new_fig(15.0, 7.6, 100, 50)
+
+    r1 = [("Dialect Dataset\n(standard, dialect, label)\nstd_text ≠ dialect_text", PURPLE),
+          ("Prefix Formulation\n“translate to {dialect}:\n{standard_text}”", YELLOW),
+          ("SentencePiece Tokenizer\nmax_src = 128\nmax_tgt = 128", YELLOW),
+          ("Train / Eval Split\n90% / 10%, seed 42", YELLOW)]
+    x = 3
+    for i, (t, c) in enumerate(r1):
+        rbox(ax, x, 40, 21.5, 8.6, t, c, fs=8.0)
+        if i < len(r1) - 1:
+            arrow(ax, (x + 21.5, 44.3), (x + 24.4, 44.3))
+        x += 24.4
+
+    r2 = [("Label Masking\npad token id → −100\n(ignored in loss)", YELLOW),
+          ("BanglaT5 Encoder–Decoder\ncsebuetnlp/banglat5 (247M)\n1 model → 7 dialects", ORANGE),
+          ("Seq2SeqTrainer\npredict_with_generate=True", ORANGE),
+          ("Training Config\nepochs 5 | batch 8\nwarmup 200 | FP16", RED)]
+    x = 3
+    for i, (t, c) in enumerate(r2):
+        rbox(ax, x, 24, 21.5, 8.6, t, c, fs=8.0)
+        if i < len(r2) - 1:
+            arrow(ax, (x + 21.5, 28.3), (x + 24.4, 28.3))
+        x += 24.4
+    translate_icon(ax, 36.5, 36.6, s=0.75)
+    arrow(ax, (88.7, 40.0), (12.5, 33.0))
+
+    gcircle(ax, 15, 9.5, 11.5, 6.0, "Per-Epoch SacreBLEU\n$BLEU = BP \\cdot \\exp(\\sum_n w_n \\log p_n)$\non the 10% eval split", fs=7.4)
+    rbox(ax, 34, 5.6, 26, 8.0, "Best Checkpoint Selection\nargmax over per-epoch BLEU\n(final 15.50 / best 15.61)", GREEN, fs=8.0)
+    rbox(ax, 67, 5.6, 29, 8.0, "fine_tuned_banglat5_dialect/\nsaved weights → Stage 5 inference\n(+ ParallelDialectMemory fallback)", BLUE, fs=8.0)
+    arrow(ax, (30, 24), (18, 16.0))
+    arrow(ax, (26.7, 9.6), (33.8, 9.6))
+    arrow(ax, (60.2, 9.6), (66.8, 9.6))
+    save(fig, "method_3.png")
+
+
+# ============================================================================
+# Fig. 5 (method_4): standalone 4-bit NF4 quantization benchmark
+# ============================================================================
+def make_method_4():
+    fig, ax = new_fig(15.6, 8.6, 100, 57)
+    rbox(ax, 4, 51.5, 92, 4.4,
+         "Standalone offline benchmark — not the live per-request answer path (see Fig. 9)", RED, fs=9.0)
+
+    r = [("1. Model Download\nHuggingFace Hub /\ncloud API", PURPLE),
+         ("2. BitsAndBytesConfig\nload_in_4bit, nf4,\nfp16 compute, double-quant", YELLOW),
+         ("3. GPU Loading\nRTX 3060 (12 GB)\nmax_new_tokens=512, T=0.7", YELLOW),
+         ("4. Benchmark Ready\n~70% avg VRAM savings\nvs FP16 (local models)", GREEN)]
+    x = 3
+    for i, (t, c) in enumerate(r):
+        rbox(ax, x, 37.5, 21.5, 9.6, t, c, fs=8.0)
+        if i < len(r) - 1:
+            arrow(ax, (x + 21.5, 42.3), (x + 24.4, 42.3))
+        x += 24.4
+
+    ax.text(3, 33.6, "Evaluated candidates (Section IV benchmark)", fontsize=9.4,
+            fontweight="bold", color="#1A1A1A", ha="left", va="center")
+    cards = [("Llama 3.2 3B", "~6 GB → ~2 GB (67%)"),
+             ("DeepSeek 1.3B", "~2.6 GB → ~1 GB (62%)"),
+             ("DeepSeek 7B", "~14 GB → ~4 GB (71%)"),
+             ("Llama 3.1 8B", "~16 GB → ~4.5 GB (72%)"),
+             ("Qwen2.5 1.5B", "~3 GB → ~1 GB (67%)"),
+             ("Gemini-2.5-Flash", "Cloud API\n(no local footprint)")]
+    x = 3
+    cw = (94 - 5 * 2) / 6
+    for name, mem in cards:
+        rbox(ax, x, 20.5, cw, 11.5, f"\n{name}\n{mem}", ORANGE, fs=7.4)
+        robot(ax, x + cw / 2, 29.6, s=0.46)
+        x += cw + 2
+
+    ax.text(3, 15.6, "Downloaded but could not be benchmarked (hardware limits)", fontsize=9.4,
+            fontweight="bold", color="#8A3A3A", ha="left", va="center")
+    fail_cards = [("Qwen3.5-4B", "9.3 GB — hybrid linear-attention\nneeds causal-conv1d CUDA build\n(unavailable on Windows)"),
+                  ("gemma-4-E4B-it", "16.0 GB — exceeds single\n12 GB GPU; needs multi-GPU\nsplit or further quantization")]
+    x = 3
+    fw = 45
+    for name, reason in fail_cards:
+        ax.add_patch(FancyBboxPatch((x, 2.5), fw, 11.5,
+                                    boxstyle="round,pad=0,rounding_size=0.9",
+                                    fc="#EDEDED", ec="#999999",
+                                    lw=1.1, hatch="///", zorder=2))
+        ax.text(x + fw / 2, 2.5 + 11.5 - 2.0, name, fontsize=8.6, fontweight="bold",
+                ha="center", va="top", color="#666666", zorder=3)
+        ax.text(x + fw / 2, 2.5 + 11.5 / 2 - 0.8, reason, fontsize=7.2,
+                ha="center", va="center", color="#666666", zorder=3, linespacing=1.4)
+        x += fw + 4
+    save(fig, "method_4.png")
+
+
+# ============================================================================
+# Fig. 8 -> method_7: hybrid RAG retrieval
+# ============================================================================
+def make_method_7():
+    fig, ax = new_fig(15.0, 7.4, 100, 49)
+
+    r1 = [("1. Normalized Query\nstandard-Bengali text\nfrom Stage 2 (Fig. 7)", YELLOW),
+          ("2. Multilingual Encode\nmpnet-base-v2\n$q \\in R^{768}$ (L2-normalized)", ORANGE),
+          ("3. Dot Product vs $E$\nsims $= E \\cdot q$\n(cosine similarity)", YELLOW),
+          ("4. Top search_k\nnp.argsort(−sims)[:48]", YELLOW)]
+    x = 3
+    for i, (t, c) in enumerate(r1):
+        rbox(ax, x, 37, 21.5, 9.2, t, c, fs=8.0)
+        if i < len(r1) - 1:
+            arrow(ax, (x + 21.5, 41.6), (x + 24.4, 41.6))
+        x += 24.4
+    robot(ax, 36.5, 33.4, s=0.62)
+
+    stack(ax, 45, 26.5, 18, 8.0, "Cached Matrix $E$\n$E \\in R^{N \\times 768}$\nbrute-force NumPy", BLUE, n=3, fs=7.8)
+    arrow(ax, (54.5, 35.4), (58.5, 36.8))
+
+    rbox(ax, 65, 16.5, 31, 9.6,
+         "5. Hybrid Re-Score\nscore $= 0.90 \\cdot sim + 0.05 \\cdot lex$\n$+ crop(0.10) + category(0.07)$\n$+ 0.01 \\cdot rarity$", YELLOW, fs=8.0)
+    rbox(ax, 28, 16.5, 32, 9.6,
+         "6. MMR Diversification\nmax $\\lambda \\cdot score - (1-\\lambda) \\cdot sim_{sel}$\n$\\lambda = 0.80$, $k = 3$", YELLOW, fs=8.0)
+    arrow(ax, (87.0, 37.0), (82.0, 26.3))
+    arrow(ax, (64.8, 21.3), (60.2, 21.3))
+
+    for dy, lab in [(0.0, "Document $d_1$"), (-4.4, "Document $d_2$"), (-8.8, "Document $d_3$")]:
+        rbox(ax, 36.5, 12.2 + dy - 1.8, 15.0, 3.7, lab, BLUE, fs=8.4)
+    ax.text(54.0, 7.6, "final grounding context\n$\\to$ Stage 4 (Fig. 9)", fontsize=8.0,
+            ha="left", va="center", style="italic")
+    arrow(ax, (43.5, 16.5), (43.8, 14.2))
+    save(fig, "method_7.png")
+
+
+# ============================================================================
+# Fig. 9 -> method_8: evidence-grounded answer construction + NLLB surfacing
+# ============================================================================
+def make_method_8():
+    fig, ax = new_fig(15.0, 7.2, 100, 47)
+    rbox(ax, 4, 42, 92, 4.2,
+         "No generative LLM call on this path — the answer is built directly from retrieved evidence", RED, fs=9.0)
+
+    r1 = [("1. Top-3 Retrieved Docs\nCorpusDoc.answer fields\n(English text)", BLUE),
+          ("2. Dedupe + Concat\n≤ 2 unique doc answers\n(+ optional image/OCR hint)", YELLOW),
+          ("3. answer_english\ncomposed English answer\n(not yet user-facing)", YELLOW),
+          ("4. NLLB-200 Distilled\n600M | eng_Latn → ben_Beng", ORANGE)]
+    x = 3
+    for i, (t, c) in enumerate(r1):
+        rbox(ax, x, 27, 21.5, 9.4, t, c, fs=7.8)
+        if i < len(r1) - 1:
+            arrow(ax, (x + 21.5, 31.7), (x + 24.4, 31.7))
+        x += 24.4
+    translate_icon(ax, 85, 23.2, s=0.72, back="A", front="অ")
+
+    r2 = [("5. translate_batch()\nnum_beams=4\nmax_new_tokens=256", YELLOW),
+          ("6. answer_standard\nstandard-Bengali answer\n$\\to$ Stage 5 (Fig. 10)", YELLOW),
+          ("7. Evidence Surfacing\ndoc titles + snippets also\ntranslated EN→BN for display", CYAN)]
+    x = 3
+    for i, (t, c) in enumerate(r2):
+        rbox(ax, x, 11, 24.5, 9.4, t, c, fs=8.0)
+        if i < len(r2) - 1:
+            arrow(ax, (x + 24.5, 15.7), (x + 27.6, 15.7))
+        x += 27.6
+    arrow(ax, (88.7, 27.0), (15.2, 20.6))
+
+    rbox(ax, 14, 1.2, 72, 6.4,
+         "Contrast with Fig. 5: the 4-bit quantized Llama/DeepSeek candidates are an offline speed/quality\nbenchmark, decoupled from this live evidence-surfacing path (5-model comparison in Sec. IV).",
+         "#F3F3F3", fs=7.6)
+    save(fig, "method_8.png")
+
+
+# ============================================================================
+# Vertical inference flows: method_5 (Fig. 6), method_6 (Fig. 7), method_9 (Fig. 10)
+# ============================================================================
+def make_method_5():
+    vflow([
+        dict(lines="1. User Input\nregional dialect query", color=BLUE, h=8),
+        dict(lines="2. Bengali Filter\nkeep U+0980–U+09FF only", color=YELLOW, h=8),
+        dict(lines="3. WordPiece Tokenizer\nmax_length=128", color=YELLOW, h=8),
+        dict(lines="4. BanglaBERT Backbone\ncsebuetnlp/banglabert (110M)\n$H \\in R^{L \\times D}$", color=ORANGE, h=10,
+             icon="robot", note="fine-tuned\nclassifier"),
+        dict(lines="5. Attention Pooling\n$score_i = u \\cdot h_i$ (softmax)\npooled $= \\sum_i a_i h_i$", color=ORANGE, h=10),
+        dict(lines="6. Gated Projector +\nMulti-Sample Dropout\n5× passes (p=0.3), logits averaged", color=ORANGE, h=10),
+        dict(lines="7. Classifier Head\nLinear $\\to$ 7-class logits $z$", color=ORANGE, h=8),
+        dict(lines="8. Argmax\ndetected dialect (1 of 7)", color=BLUE, h=8),
+    ], "method_5.png")
+
+
+def make_method_6():
+    vflow([
+        dict(lines="1. Dialect Query\nBengali text (Stage 1 output)", color=BLUE, h=8),
+        dict(lines="2. Whitespace Split\ntokens = text.split()", color=YELLOW, h=8),
+        dict(lines="3. Suffix Strip\nhold trailing danda / ? / ! / , aside", color=YELLOW, h=8),
+        dict(lines="4. Lowercase Match\nlookup.get(clean.lower())\n$O(1)$ dict lookup", color=YELLOW, h=9),
+        dict(lines="5. 2,819-Entry Lookup Table\n13,916 raw pairs → 2,819 final\ndialect→standard mappings\n(count ≥ 3 or BanglaDial ratio ≥ 3.0;\nNER blocklist excluded)", color=ORANGE, h=14,
+             icon="translate", note="6-corpus\nlookup"),
+        dict(lines="6. Substitute or Pass Through\nmatch → repl + suffix\nno match → token unchanged", color=YELLOW, h=10),
+        dict(lines="7. Reassemble\n“ ”.join(out) — still Bengali,\nno translation occurs", color=YELLOW, h=9),
+        dict(lines="8. Normalized Query\n$\\to$ Stage 3 (Hybrid Retrieval)", color=YELLOW, h=8),
+    ], "method_6.png")
+
+
+def make_method_9():
+    vflow([
+        dict(lines="1. Standard Answer\nanswer_standard (Fig. 9)\n+ dialect label (Stage 1)", color=YELLOW, h=9.5),
+        dict(lines="2. Prefix Format\n“translate to {dialect}: {text}”", color=YELLOW, h=8),
+        dict(lines="3. BanglaT5\n247M, Seq2Seq\ncsebuetnlp/banglat5", color=ORANGE, h=9.5,
+             icon="translate", note="fine-tuned\nconverter"),
+        dict(lines="4. Beam Search\nnum_beams=4, max_new=256\nearly_stopping", color=ORANGE, h=9.5),
+        dict(lines="5. Acceptance Gate\nlexical overlap ≥ 0.98\n→ reject (near no-op)", color=RED, h=9.5),
+        dict(lines="6. ParallelDialectMemory Fallback\nnearest exemplar by cosine sim\nOR phrase-map substitution\n(thresholds: 0.998 / 0.992+0.40 /\n0.965+0.65 / vocab ≥ 0.15)", color=ORANGE, h=14),
+        dict(lines="7. Dialect Output\nlocalized response to farmer", color=BLUE, h=8),
+    ], "method_9.png")
+
+
+if __name__ == "__main__":
+    make_methods_1()
+    make_method_1()
+    make_method_2()
+    make_method_3()
+    make_method_4()
+    make_method_5()
+    make_method_6()
+    make_method_7()
+    make_method_8()
+    make_method_9()
+    print("done ->", OUT_DIR)

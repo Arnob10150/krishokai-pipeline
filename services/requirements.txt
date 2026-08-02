@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+numpy
+pandas
+pillow
+openpyxl
+torch
+transformers
+sentence-transformers
+faster-whisper
+anthropic
+# Multi-LLM router dependencies
+google-generativeai
+openai
+huggingface_hub
+# GraphRAG
+networkx

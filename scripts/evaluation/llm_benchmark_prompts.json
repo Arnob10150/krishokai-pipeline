@@ -1,0 +1,35 @@
+{
+ "system_prompt": "আপনি KrishokAI, বাংলাদেশের ক্ষুদ্র কৃষকদের জন্য একজন বিশেষজ্ঞ কৃষি উপদেষ্টা।\n\nনিয়ম:\n- সর্বদা শুদ্ধ বাংলায় উত্তর দিন।\n- শুধুমাত্র প্রদত্ত তথ্যের ভিত্তিতে উত্তর দিন।\n- ব্যবহারিক, ধাপে ধাপে পরামর্শ দিন।\n- কৃষি বিষয়ে মনোযোগ দিন: কীটপতঙ্গ, সার, ফসলের রোগ, চাষ পদ্ধতি।\n- সাশ্রয়ী এবং ক্ষুদ্র কৃষকদের জন্য কার্যকর সমাধান দিন।\n- যদি তথ্যে উত্তর না থাকে, বলুন \"এই বিষয়ে আমার কাছে যথেষ্ট তথ্য নেই।\"",
+ "strategies": {
+  "zero-shot": "উপরের তথ্যের ভিত্তিতে শুদ্ধ বাংলায় উত্তর দিন।",
+  "few-shot": "উদাহরণ: \nপ্রশ্ন: ধানের পাতা হলুদ? → উত্তর: নাইট্রোজেনের অভাব। ইউরিয়া ২০-২৫ কেজি/বিঘা দিন।\n\nএখন উপরের তথ্যের ভিত্তিতে উত্তর দিন।",
+  "chain-of-thought": "ধাপ ১: সমস্যা চিহ্নিত করুন।\nধাপ ২: কারণ ব্যাখ্যা করুন।\nধাপ ৩: সমাধান দিন।\nউপরের তথ্যের ভিত্তিতে ধাপে ধাপে উত্তর দিন।"
+ },
+ "eval_queries": [
+  {
+   "query": "আমার ধানের পাতা হলুদ হয়ে গেছে, কী করব?",
+   "context": "Rice yellow leaves indicate nitrogen deficiency. Apply urea 20-25 kg per bigha during tillering stage.",
+   "reference": "ধানের পাতা হলুদ হওয়া নাইট্রোজেনের অভাব নির্দেশ করে। কুশি গজানোর সময় বিঘা প্রতি ২০-২৫ কেজি ইউরিয়া প্রয়োগ করুন।"
+  },
+  {
+   "query": "টমেটোতে পোকা ধরেছে, কী করব?",
+   "context": "Tomato blight control: Remove affected leaves, apply copper fungicide, ensure proper spacing. Use neem oil spray for pest control.",
+   "reference": "আক্রান্ত পাতা তুলে ফেলুন, কপার ছত্রাকনাশক স্প্রে করুন, সঠিক দূরত্ব রাখুন। পোকা দমনে নিম তেল স্প্রে ব্যবহার করুন।"
+  },
+  {
+   "query": "আলুর ব্লাইট রোগ হয়েছে, কিভাবে প্রতিরোধ করব?",
+   "context": "Potato late blight prevention: Use certified seeds, avoid overhead irrigation, apply fungicide preventively. Spray Mancozeb at 15-day intervals.",
+   "reference": "প্রত্যয়িত বীজ ব্যবহার করুন। উপরে সেচ দেবেন না। ম্যানকোজেব ১৫ দিন পরপর স্প্রে করুন।"
+  },
+  {
+   "query": "ধানে মাজরা পোকা কিভাবে দমন করব?",
+   "context": "Rice stem borer control: Use light traps, remove egg masses, apply Cartap hydrochloride. Biological control using Trichogramma wasps is also effective.",
+   "reference": "আলোক ফাঁদ ব্যবহার করুন, ডিমের গাদা সরান, কার্টাপ হাইড্রোক্লোরাইড প্রয়োগ করুন। ট্রাইকোগ্রামা বোলতা দিয়ে জৈবিক দমনও কার্যকর।"
+  },
+  {
+   "query": "সার দেওয়ার আগে কী করা উচিত?",
+   "context": "Soil testing is essential before applying fertilizers to avoid nutrient imbalance. Contact your local agriculture extension office for soil testing services.",
+   "reference": "সার প্রয়োগের আগে মাটি পরীক্ষা অপরিহার্য। আপনার স্থানীয় কৃষি সম্প্রসারণ অফিসে যোগাযোগ করুন।"
+  }
+ ]
+}
