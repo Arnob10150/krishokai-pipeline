@@ -1,0 +1,37 @@
+{
+ "asr_model": "models/stt_cache/banglaasr-ct2",
+ "dataset": "Ben-10 valid (CC0), 4 districts",
+ "n": 766,
+ "audio_hours": 3.7689801041666664,
+ "wer_pct": 93.67432826157332,
+ "cer_pct": 71.86750126584136,
+ "real_time_factor": 0.5326648201201195,
+ "dialect_id_on_gold_transcript_pct": 60.18276762402088,
+ "dialect_id_on_asr_transcript_pct": 32.375979112271544,
+ "per_district": {
+  "barishal": {
+   "n": 105,
+   "wer_pct": 94.26908439668682,
+   "id_gold": 8.571428571428571,
+   "id_asr": 0.9523809523809524
+  },
+  "chittagong": {
+   "n": 174,
+   "wer_pct": 98.14186171163122,
+   "id_gold": 98.85057471264368,
+   "id_asr": 77.58620689655173
+  },
+  "rangpur": {
+   "n": 131,
+   "wer_pct": 90.92787377911344,
+   "id_gold": 100.0,
+   "id_asr": 74.80916030534351
+  },
+  "sylhet": {
+   "n": 356,
+   "wer_pct": 92.83318281512064,
+   "id_gold": 41.853932584269664,
+   "id_asr": 3.932584269662921
+  }
+ }
+}

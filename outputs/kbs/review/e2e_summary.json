@@ -1,0 +1,154 @@
+{
+ "A_kb_dialect": {
+  "n_queries": 5328,
+  "unchanged_by_converter_pct": 0.9384384384384384,
+  "stage1_accuracy_pct": 55.63063063063063,
+  "stage1_accuracy_on_changed_pct": 55.57029177718833,
+  "independent_judge_agrees_pct": 31.456456456456454,
+  "per_dialect_stage1": {
+   "Chittagong": 95.7957957957958,
+   "Barisal": 67.86786786786787,
+   "Mymensingh": 74.77477477477478,
+   "Rangpur": 51.5015015015015,
+   "Rajshahi": 12.462462462462462,
+   "Sylhet": 73.72372372372372,
+   "Noakhali": 63.213213213213216,
+   "Khulna": 5.7057057057057055
+  },
+  "retrieval": {
+   "dense|standard": {
+    "cp": 99.3993993993994,
+    "cr": 99.62462462462463,
+    "cf1": 99.40178273511607,
+    "hit_crop_cat": 99.84984984984985,
+    "top1_crop": 98.04804804804806,
+    "answer_sim": 68.55886840820312
+   },
+   "dense|standard_bn": {
+    "cp": 37.897897897897906,
+    "cr": 79.27927927927928,
+    "cf1": 43.65783532450199,
+    "hit_crop_cat": 20.12012012012012,
+    "top1_crop": 8.558558558558559,
+    "answer_sim": 47.546939849853516
+   },
+   "dense|dialect_raw": {
+    "cp": 27.691441441441444,
+    "cr": 68.09309309309309,
+    "cf1": 32.5783607033607,
+    "hit_crop_cat": 13.081831831831831,
+    "top1_crop": 4.5608108108108105,
+    "answer_sim": 43.671207427978516
+   },
+   "dense|dialect_normalised": {
+    "cp": 30.634384384384383,
+    "cr": 71.70608108108108,
+    "cf1": 35.87264733098067,
+    "hit_crop_cat": 14.020270270270272,
+    "top1_crop": 4.748498498498498,
+    "answer_sim": 44.98003005981445
+   },
+   "bm25|standard": {
+    "cp": 88.34834834834835,
+    "cr": 97.07207207207207,
+    "cf1": 91.19769953103287,
+    "hit_crop_cat": 100.0,
+    "top1_crop": 99.84984984984985,
+    "answer_sim": 60.244327545166016
+   },
+   "bm25|standard_bn": {
+    "cp": 6.096096096096097,
+    "cr": 52.702702702702695,
+    "cf1": 9.490442823776156,
+    "hit_crop_cat": 1.6516516516516515,
+    "top1_crop": 1.6516516516516515,
+    "answer_sim": 29.481006622314453
+   },
+   "bm25|dialect_raw": {
+    "cp": 5.795795795795796,
+    "cr": 52.4024024024024,
+    "cf1": 9.190142523475856,
+    "hit_crop_cat": 1.3513513513513513,
+    "top1_crop": 1.3513513513513513,
+    "answer_sim": 29.370986938476562
+   },
+   "bm25|dialect_normalised": {
+    "cp": 5.795795795795796,
+    "cr": 52.4024024024024,
+    "cf1": 9.190142523475856,
+    "hit_crop_cat": 1.3513513513513513,
+    "top1_crop": 1.3513513513513513,
+    "answer_sim": 29.370986938476562
+   }
+  },
+  "cosine_to_standard": {
+   "raw": 0.7693637013435364,
+   "normalised": 0.8008003234863281,
+   "gain_on_changed": 0.031876884400844574
+  },
+  "stage5": {
+   "near_copy_pct": 0.0,
+   "fidelity_detected_deployed": 54.129129129129126,
+   "fidelity_detected_independent": 31.644144144144143,
+   "fidelity_true_dialect_deployed": 34.06531531531532
+  },
+  "end_to_end": {
+   "correct_dialect_and_crop_hit_pct": 7.957957957957958,
+   "mean_answer_similarity": 0.4498002827167511
+  }
+ },
+ "B_kcc": {
+  "dialects": [
+   "Chittagong",
+   "Barisal",
+   "Mymensingh",
+   "Rangpur",
+   "Rajshahi",
+   "Sylhet"
+  ],
+  "n_queries": 9000,
+  "unchanged_by_converter_pct": 4.622222222222222,
+  "stage1_accuracy_pct": 44.27777777777778,
+  "stage1_accuracy_on_changed_pct": 46.039142590866724,
+  "cosine_to_standard": {
+   "raw": 0.7464509606361389,
+   "normalised": 0.731365978717804
+  },
+  "top1_answer_similarity_to_kcc_answer|standard": 0.2473529726266861,
+  "top1_answer_similarity_to_kcc_answer|dialect_raw": 0.23986919224262238,
+  "top1_answer_similarity_to_kcc_answer|dialect_normalised": 0.24060150980949402
+ },
+ "latency_s": {
+  "stage1": {
+   "median": 0.06950905000030616,
+   "p95": 0.10026136999904338
+  },
+  "stage2": {
+   "median": 2.0899999071843922e-05,
+   "p95": 2.5605000246287087e-05
+  },
+  "stage3": {
+   "median": 0.020059649999893736,
+   "p95": 0.03148213500026031
+  },
+  "stage4_translate_en": {
+   "median": 2.4348245499995755,
+   "p95": 2.666556014999696
+  },
+  "stage5": {
+   "median": 0.5785161499998139,
+   "p95": 0.8919529149995463
+  },
+  "total": {
+   "median": 3.123520449999887,
+   "p95": 3.5961584749986284
+  }
+ },
+ "vram_gb": {
+  "peak_allocated": 3.7781949043273926,
+  "peak_reserved": 8.408203125,
+  "nvidia_smi_used": 9.4365234375,
+  "note": "classifier x3 (FP16 autocast), MPNet, NLLB-200 600M (FP32, CPU), BanglaT5 (FP32) resident; no LLM"
+ },
+ "hardware": "NVIDIA GeForce RTX 3060"
+}

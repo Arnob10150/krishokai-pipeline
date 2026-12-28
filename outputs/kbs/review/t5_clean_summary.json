@@ -1,0 +1,71 @@
+{
+ "split": "group-by-source 90/10, then 90/10",
+ "counts": {
+  "Chittagong": {
+   "train": 3737,
+   "val": 428,
+   "test": 473
+  },
+  "Barisal": {
+   "train": 4031,
+   "val": 437,
+   "test": 496
+  },
+  "Mymensingh": {
+   "train": 2885,
+   "val": 321,
+   "test": 369
+  },
+  "Rangpur": {
+   "train": 1704,
+   "val": 175,
+   "test": 203
+  },
+  "Rajshahi": {
+   "train": 1394,
+   "val": 149,
+   "test": 178
+  },
+  "Sylhet": {
+   "train": 3479,
+   "val": 395,
+   "test": 444
+  },
+  "Noakhali": {
+   "train": 2384,
+   "val": 279,
+   "test": 316
+  },
+  "Khulna": {
+   "train": 750,
+   "val": 81,
+   "test": 86
+  }
+ },
+ "best_epoch": 14,
+ "decoding": {
+  "beams": 4,
+  "length_penalty": 0.6
+ },
+ "val_grid": {
+  "4|0.6": 23.91682406860013,
+  "4|1.0": 23.76974460118486,
+  "8|0.6": 23.818359958683974,
+  "8|1.0": 23.722582148050023
+ },
+ "test": {
+  "bleu": 25.322492725538368,
+  "chrf": 55.32894082079769,
+  "exact": 11.306042884990253
+ },
+ "per_dialect": {
+  "Chittagong": 17.454131160275534,
+  "Barisal": 32.811821321577575,
+  "Mymensingh": 38.24058854661624,
+  "Rangpur": 6.864897304927949,
+  "Rajshahi": 3.570803847647603,
+  "Sylhet": 22.793124335338476,
+  "Noakhali": 28.804220646446755,
+  "Khulna": 16.13978659659586
+ }
+}

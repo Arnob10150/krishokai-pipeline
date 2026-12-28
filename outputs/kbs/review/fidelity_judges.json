@@ -1,0 +1,37 @@
+{
+ "judge": {
+  "train_rows": 8414,
+  "removed_train_rows": 17281,
+  "eval_rows": 3655,
+  "accuracy": 0.9299589603283174,
+  "macro_f1": 0.8179233241344008
+ },
+ "deployed_converter_original_split": {
+  "floor_source": {
+   "independent": 12.142857142857142,
+   "deployed": 14.920634920634921
+  },
+  "ceiling_reference": {
+   "independent": 52.10317460317461,
+   "deployed": 92.18253968253968
+  },
+  "converter": {
+   "independent": 49.166666666666664,
+   "deployed": 83.80952380952381
+  }
+ },
+ "clean_converter_source_disjoint": {
+  "floor_source": {
+   "independent": 12.202729044834308,
+   "deployed": 15.477582846003898
+  },
+  "ceiling_reference": {
+   "independent": 52.436647173489284,
+   "deployed": 92.35867446393762
+  },
+  "converter": {
+   "independent": 49.8635477582846,
+   "deployed": 83.35282651072124
+  }
+ }
+}

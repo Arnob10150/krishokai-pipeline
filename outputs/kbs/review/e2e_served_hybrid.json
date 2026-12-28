@@ -1,0 +1,20 @@
+{
+ "note": "served hybrid recipe (bridge BN + NLLB EN when a crop is named; union crop boost), train-only index, k=5",
+ "hybrid|standard_bn": {
+  "cp": 43.993993993993996,
+  "cr": 90.09009009009009,
+  "cf1": 50.19359186025852,
+  "hit_crop_cat": 28.82882882882883,
+  "top1_crop": 22.372372372372375,
+  "answer_sim": 50.636714935302734
+ },
+ "hybrid|dialect_normalised": {
+  "cp": 35.21771771771772,
+  "cr": 77.38363363363364,
+  "cf1": 39.87625289708623,
+  "hit_crop_cat": 23.873873873873876,
+  "top1_crop": 17.86786786786787,
+  "answer_sim": 46.2225456237793
+ },
+ "share_translated_standard_pct": 22.972972972972975
+}

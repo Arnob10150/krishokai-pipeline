@@ -61,11 +61,14 @@ def box(ax, x, y, w, h, kind, title, sub=None, tfs=10.5, sfs=8.4):
     ax.add_patch(FancyBboxPatch((x, y), w, h,
                                 boxstyle="round,pad=0,rounding_size=1.0",
                                 fc=fc, ec=ec, lw=1.7, zorder=3))
-    ty = y + h / 2 + (1.05 if sub else 0)
+    # a three-line body centred just under the title grows upward into it, so
+    # tall bodies push the title up and themselves down to keep a clear gap
+    extra = 0.9 if sub and sub.count("\n") >= 2 else 0.0
+    ty = y + h / 2 + (1.05 if sub else 0) + extra
     ax.text(x + w / 2, ty, title, ha="center", va="center", fontsize=tfs,
             fontweight="bold", color=INK, zorder=4)
     if sub:
-        ax.text(x + w / 2, y + h / 2 - 1.25, sub, ha="center", va="center",
+        ax.text(x + w / 2, y + h / 2 - 1.25 - extra, sub, ha="center", va="center",
                 fontsize=sfs, color=SUB, zorder=4, linespacing=1.35)
 
 

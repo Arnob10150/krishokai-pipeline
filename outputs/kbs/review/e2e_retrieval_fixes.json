@@ -1,0 +1,37 @@
+{
+ "note": "train-only index, k=5; fix1 = NLLB BN->EN then server recipe on English index; fix2 = dense on Bengali template-translated index",
+ "nllb_bn2en_sec_per_query_cpu": 0.14079994553918238,
+ "fix2_docs_with_bengali_pct": 100.0,
+ "fix1|standard_bn": {
+  "cp": 77.83783783783782,
+  "cr": 95.27027027027027,
+  "cf1": 80.64584314584316,
+  "hit_crop_cat": 67.41741741741741,
+  "top1_crop": 59.909909909909906,
+  "answer_sim": 61.17983627319336
+ },
+ "fix1|dialect_normalised": {
+  "cp": 53.86636636636637,
+  "cr": 84.46884384384384,
+  "cf1": 57.9124230165897,
+  "hit_crop_cat": 46.58408408408408,
+  "top1_crop": 39.13288288288289,
+  "answer_sim": 52.826141357421875
+ },
+ "fix2|standard_bn": {
+  "cp": 37.53753753753754,
+  "cr": 73.1981981981982,
+  "cf1": 42.00477533810867,
+  "hit_crop_cat": 12.612612612612612,
+  "top1_crop": 5.255255255255255,
+  "answer_sim": 39.902164459228516
+ },
+ "fix2|dialect_normalised": {
+  "cp": 28.903903903903906,
+  "cr": 60.341591591591595,
+  "cf1": 32.65297744464411,
+  "hit_crop_cat": 11.44894894894895,
+  "top1_crop": 3.7162162162162162,
+  "answer_sim": 39.62873077392578
+ }
+}

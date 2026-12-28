@@ -1,0 +1,27 @@
+{
+ "note": "server recipe: bridge-expanded query + 0.20 crop boost, dense MPNet, k=5, train-only index",
+ "server|standard_bn": {
+  "cp": 41.891891891891895,
+  "cr": 90.39039039039038,
+  "cf1": 48.46811096811096,
+  "hit_crop_cat": 28.37837837837838,
+  "top1_crop": 20.72072072072072,
+  "answer_sim": 50.05048370361328
+ },
+ "server|dialect_raw": {
+  "cp": 32.409909909909906,
+  "cr": 74.41816816816817,
+  "cf1": 36.881015526848856,
+  "hit_crop_cat": 22.484984984984983,
+  "top1_crop": 15.972222222222221,
+  "answer_sim": 44.53907775878906
+ },
+ "server|dialect_normalised": {
+  "cp": 34.45195195195195,
+  "cr": 77.62762762762763,
+  "cf1": 39.20962566795901,
+  "hit_crop_cat": 23.554804804804803,
+  "top1_crop": 16.74174174174174,
+  "answer_sim": 45.836219787597656
+ }
+}

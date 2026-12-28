@@ -44,10 +44,10 @@ DATA = {
                         "few-shot": (0.31, 0.40, 3.97, 3.86, 4.10),
                         "chain-of-thought": (0.47, 1.01, 5.00, 5.00, 4.40)},
     # Nemotron: BERTScore & BLEU measured locally (nemotron_mini_4b_benchmark.json);
-    # rubric columns (completeness/correctness/conciseness) are the measured qual scores.
-    "Nemotron-Mini-4B": {"zero-shot": (0.71, 1.85, 4.90, 4.78, 4.62),
-                        "few-shot": (0.67, 1.08, 5.00, 4.92, 4.78),
-                        "chain-of-thought": (0.65, 0.74, 5.00, 5.00, 4.68)},
+    # no rubric scores exist for Nemotron (the JSON says so), hence NaN.
+    "Nemotron-Mini-4B": {"zero-shot": (0.71, 1.85, np.nan, np.nan, np.nan),
+                        "few-shot": (0.67, 1.08, np.nan, np.nan, np.nan),
+                        "chain-of-thought": (0.65, 0.74, np.nan, np.nan, np.nan)},
 }
 SPEED = {"Llama 3.2 3B": 18.6, "DeepSeek 7B": 0.9, "Gemma 3 4B": 11.8,
          "Qwen2.5 1.5B": 17.5, "Nemotron-Mini-4B": 19.4}
@@ -68,20 +68,21 @@ def mean_metrics(m):
 # Using the rubric alone pinned Llama at a misleading 1.00 (perfect 5/5/5); the
 # composite also weighs BERTScore/BLEU, where no single model is best on all.
 _MM = np.array([mean_metrics(m) for m in MODELS])
-_NORM = _MM / _MM.max(axis=0, keepdims=True)
-QUALITY = {m: float(_NORM[i].mean()) for i, m in enumerate(MODELS)}
+_NORM = _MM / np.nanmax(_MM, axis=0, keepdims=True)
+QUALITY = {m: float(_NORM[i].mean()) for i, m in enumerate(MODELS)}  # NaN when rubric missing
+RUBRIC_MODELS = [m for m in MODELS if not np.isnan(QUALITY[m])]
 
 
 def heatmap():
     M = np.array([mean_metrics(m) for m in MODELS])
-    norm = M / M.max(axis=0, keepdims=True)          # per-metric normalisation
+    norm = M / np.nanmax(M, axis=0, keepdims=True)   # per-metric normalisation
     fig, ax = plt.subplots(figsize=(10.6, 5.0), dpi=200)
     im = ax.imshow(norm, cmap=BLUE, vmin=0, vmax=1, aspect="auto")
     ax.set_xticks(range(len(METRICS))); ax.set_xticklabels(METRICS, fontsize=10)
     ax.set_yticks(range(len(MODELS))); ax.set_yticklabels(MODELS, fontsize=10)
     for i in range(len(MODELS)):
         for j in range(len(METRICS)):
-            ax.text(j, i, f"{M[i, j]:.2f}", ha="center", va="center", fontsize=10,
+            ax.text(j, i, "n/m" if np.isnan(M[i, j]) else f"{M[i, j]:.2f}", ha="center", va="center", fontsize=10,
                     fontweight="bold", color="white" if norm[i, j] > 0.62 else INK)
     ax.set_title("Average LLM metric heatmap — five-model roster\n"
                  "(mean over the three prompting strategies; shading is per-metric normalised)",
@@ -99,15 +100,15 @@ def quality_distribution():
     fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.8), dpi=200, sharey=True)
     colors = {"zero-shot": "#2a78d6", "few-shot": "#eda100", "chain-of-thought": "#008300"}
     for ax, mi, name in zip(axes, (2, 3, 4), ["Completeness", "Correctness", "Conciseness"]):
-        x = np.arange(len(MODELS)); w = 0.26
+        x = np.arange(len(RUBRIC_MODELS)); w = 0.26
         for k, s in enumerate(STRATS):
-            vals = [DATA[m][s][mi] for m in MODELS]
+            vals = [DATA[m][s][mi] for m in RUBRIC_MODELS]
             b = ax.bar(x + (k - 1) * w, vals, w, color=colors[s], label=s, zorder=3)
             for r in b:
                 ax.text(r.get_x() + r.get_width() / 2, r.get_height() + 0.06,
                         f"{r.get_height():.1f}", ha="center", va="bottom", fontsize=6.6, color=INK)
         ax.set_xticks(x)
-        ax.set_xticklabels([m.replace(" ", "\n") for m in MODELS], fontsize=7.8)
+        ax.set_xticklabels([m.replace(" ", "\n") for m in RUBRIC_MODELS], fontsize=7.8)
         ax.set_title(f"{name} (mean, 0–5)", fontsize=11.5, fontweight="bold")
         ax.set_ylim(0, 5.7)
         ax.yaxis.grid(True, color=GRID, zorder=0); ax.set_axisbelow(True)
@@ -116,7 +117,7 @@ def quality_distribution():
     axes[0].set_ylabel("Rubric score", fontsize=10.5)
     axes[1].legend(ncol=3, frameon=False, fontsize=9.5, loc="upper center",
                    bbox_to_anchor=(0.5, -0.18))
-    fig.suptitle("LLM quality-score distribution by prompting strategy — five-model roster",
+    fig.suptitle("Automatic rubric score by prompting strategy (5 queries; Nemotron-Mini-4B not scored)",
                  fontsize=12.5, fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "llm_quality_distribution.png", bbox_inches="tight", facecolor="white")
@@ -133,7 +134,7 @@ def dashboard():
     ax.text(50, 36.8, "quality is the mean of five normalised metrics (BERTScore, BLEU, "
                       "completeness, correctness, conciseness); throughput in tokens per second",
             ha="center", fontsize=9, color=SUB, style="italic")
-    order = sorted(MODELS, key=lambda m: QUALITY[m], reverse=True)
+    order = sorted(MODELS, key=lambda m: -1 if np.isnan(QUALITY[m]) else QUALITY[m], reverse=True)
     w, gap = 17.4, 2.0
     x0 = (100 - (len(order) * w + (len(order) - 1) * gap)) / 2
     for i, m in enumerate(order):
@@ -145,7 +146,7 @@ def dashboard():
                                     fc="white", ec="#D3DAE3", lw=1.4, zorder=2))
         ax.add_patch(Rectangle((x, 29.2), w, 2.8, fc=col, ec="none", zorder=3))
         ax.text(x + w / 2, 27.4, m, ha="center", fontsize=9.2, fontweight="bold", color=INK)
-        ax.text(x + w / 2, 24.4, f"Quality {qual:.2f}", ha="center", fontsize=12,
+        ax.text(x + w / 2, 24.4, "Quality n/a" if np.isnan(qual) else f"Quality {qual:.2f}", ha="center", fontsize=12,
                 fontweight="bold", color=col)
         rows = [("BERTScore", mm[0], 1.0), ("BLEU", mm[1], 2.5),
                 ("Speed (tok/s)", SPEED[m], 25.0), ("Memory (GB)", MEM[m], 8.0)]
@@ -158,8 +159,8 @@ def dashboard():
                                    fc="#EDF0F4", ec="none", zorder=3))
             ax.add_patch(Rectangle((x + 1.2, yy - 1.5), (w - 2.4) * min(val / mx, 1.0), 0.62,
                                    fc=col, ec="none", zorder=4))
-    ax.text(50, 5.6, "Llama 3.2 3B leads the composite; Nemotron-Mini-4B is close behind on BERTScore, "
-                     "while Qwen2.5 1.5B and Gemma 3 4B give the best quality-per-token-per-second.",
+    ax.text(50, 5.6, "Llama 3.2 3B leads the composite; Nemotron-Mini-4B has the highest BERTScore but no rubric "
+                     "scores, so no composite. All scores come from 5 queries.",
             ha="center", fontsize=8.8, color=SUB)
     fig.savefig(OUT / "llm_scorecard_dashboard.png", bbox_inches="tight", facecolor="white")
     plt.close(fig)

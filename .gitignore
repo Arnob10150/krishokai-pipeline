@@ -29,3 +29,14 @@ cache/
 logs/
 outputs/
 run_logs/
+
+# Review-round result summaries (small JSON/CSV) are tracked
+!outputs/
+outputs/*
+!outputs/kbs/
+outputs/kbs/*
+!outputs/kbs/review/
+
+# Web client
+node_modules/
+.next/
